@@ -67,7 +67,7 @@ console.log(`|------------------------------------------------------------------
   const res = run({
     newVotersKaoKlaiPercent: p,
     newVotersCount: 1600000,
-    useConstituencyToPartyListRatio: true // ENABLED NEW LOGIC
+    useConstituencyToPartyListRatio: true
   });
   printResult(`1. New Voter 1.6M, MF ${p}%`, res);
 });
@@ -79,7 +79,7 @@ console.log(`|------------------------------------------------------------------
 });
 
 // 3. PT->MF
-[5, 10, 15].forEach(p => {
+[5, 10].forEach(p => {
   const res = run({ pheuThaiToKaoKlaiTransfer: p });
   printResult(`3. Pheu Thai -> MF ${p}%`, res);
 });
@@ -95,89 +95,98 @@ console.log(`|------------------------------------------------------------------
 });
 
 // 5. Gen
-[5, 10].forEach(p => {
+[5].forEach(p => {
   const res = run({ generalIncreasePercent: p });
   printResult(`5. General Increase ${p}%`, res);
 });
 
 console.log(`|------------------------------------------------------------------------|--------------|--------------|--------------|`);
-console.log(`| Compound Scenarios (Incremental Tree)                                  |              |              |              |`);
+console.log(`| Compound Scenarios (Complete Tree)                                     |              |              |              |`);
 console.log(`|------------------------------------------------------------------------|--------------|--------------|--------------|`);
 
-// COMPOUND GENERATION (Tree Structure)
+// COMPOUND GENERATION (Full Combinatorial Tree)
 
-// Options
-const opts_nv = [60, 70, 80];
-const opts_pl = [50, 60, 70];
-const opts_pt = [5, 10, 15];
-const opts_vol = [2, 3];
-const opts_gen = [5, 10];
+// Sets (0 or specific values)
+// Sets (0 or specific values)
+const opts_mf = [60, 70, 80];
+const opts_pl = [50, 60, 70, 0];
+const opts_pt = [5, 10, 0];
+const opts_vol = [2, 3, 0];
+const opts_gen = [5, 0];
 
 let idx = 1;
 
-for (const nv of opts_nv) {
+interface TreeItem {
+  label: string;
+  opts: ScenarioOptions;
+}
+
+for (const mf of opts_mf) {
+  let prevActive: string[] = [];
+
+  // Implicit Root Params
+  const rootOpts: ScenarioOptions = {
+    newVotersKaoKlaiPercent: mf,
+    newVotersCount: 1600000,
+    useConstituencyToPartyListRatio: true
+  };
+  const mfLabel = `${idx}. MF${mf}%`;
+  idx++;
+
   for (const pl of opts_pl) {
-
-    // Level 1: Base (MF% + PL)
-    const opts1 = {
-      newVotersKaoKlaiPercent: nv,
-      partyListToConstituencyConversion: pl,
-      newVotersCount: 1600000,
-      useConstituencyToPartyListRatio: true
-    };
-    const res1 = run(opts1);
-    printResult(`${idx}. MF${nv}% PL${pl}`, res1);
-    idx++;
-
-    // Level 2: + PT
     for (const pt of opts_pt) {
-      const opts2 = { ...opts1, pheuThaiToKaoKlaiTransfer: pt };
-      const res2 = run(opts2);
-      printResult(`   + PT${pt}`, res2);
-
-      // Level 3: + Volume (Independent Branch from PT)
       for (const vol of opts_vol) {
-        const opts3 = { ...opts2, variableNewVoterCount: vol * 1000000 };
-        const res3 = run(opts3);
-        printResult(`      + V${vol}M`, res3);
-
-        // Level 4: + Gen (Nested under Volume)
         for (const gen of opts_gen) {
-          const opts4 = { ...opts3, generalIncreasePercent: gen };
-          const res4 = run(opts4);
-          printResult(`         + G${gen}%`, res4);
+
+          // Construct current path with incremental options
+          const currentPath: TreeItem[] = [];
+
+          // 1. Root
+          currentPath.push({ label: mfLabel, opts: { ...rootOpts } });
+          let runningOpts = { ...rootOpts };
+
+          // 2. PL
+          if (pl > 0) {
+            runningOpts = { ...runningOpts, partyListToConstituencyConversion: pl };
+            currentPath.push({ label: `+ PL${pl}`, opts: { ...runningOpts } });
+          }
+
+          // 3. PT
+          if (pt > 0) {
+            runningOpts = { ...runningOpts, pheuThaiToKaoKlaiTransfer: pt };
+            currentPath.push({ label: `+ PT${pt}`, opts: { ...runningOpts } });
+          }
+
+          // 4. Vol
+          if (vol > 0) {
+            runningOpts = { ...runningOpts, variableNewVoterCount: vol * 1000000 };
+            currentPath.push({ label: `+ V${vol}M`, opts: { ...runningOpts } });
+          }
+
+          // 5. Gen
+          if (gen > 0) {
+            runningOpts = { ...runningOpts, generalIncreasePercent: gen };
+            currentPath.push({ label: `+ G${gen}%`, opts: { ...runningOpts } });
+          }
+
+          // Compare with prevActive (labels only) to find divergence
+          const currentLabels = currentPath.map(i => i.label);
+
+          let diffIndex = 0;
+          while (diffIndex < currentLabels.length && diffIndex < prevActive.length && currentLabels[diffIndex] === prevActive[diffIndex]) {
+            diffIndex++;
+          }
+
+          // Print new branches
+          for (let i = diffIndex; i < currentPath.length; i++) {
+            const item = currentPath[i];
+            const indent = '   '.repeat(i);
+            const res = run(item.opts); // Run specific scenario for this node
+            printResult(`${indent}${item.label}`, res);
+          }
+
+          prevActive = currentLabels;
         }
-      }
-
-      // Level 3b: + Gen (Directly under PT, without V)
-      // Note: The user's snippet in 450 implies:
-      // | 1. ...
-      // |    + PT
-      // |       + V2M
-      // |          + G10
-      // |       + V3M...
-      // It does NOT explicitly show + G10 directly under PT without V.
-      // However, "compound scenarios should have all compound posiblility".
-      // If I skip this, I miss (Base + PT + Gen).
-      // But the tree format usually implies a specific drill-down path.
-      // Formatting constraints make showing ALL combinations as a tree tricky without duplication.
-      // E.g.
-      // Parent
-      //   + Child A
-      //      + Grandchild X
-      //   + Child B
-      //      + Grandchild X (Duplication of X logic?) No, X logic combines with B.
-      //   + Grandchild X (Directly under Parent?)
-
-      // If I add +G directly under PT, it looks like a sibling of Volume.
-      // |    + PT10
-      // |       + V2M
-      // |       + G5%  <-- This means PT10 + G5% (no V)
-
-      for (const gen of opts_gen) {
-        const optsGenOnly = { ...opts2, generalIncreasePercent: gen };
-        const resGenOnly = run(optsGenOnly);
-        printResult(`      + G${gen}%`, resGenOnly);
       }
     }
   }

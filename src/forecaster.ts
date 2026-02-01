@@ -144,7 +144,7 @@ export class ElectionForecaster {
       }
     }
 
-    // 5. General Increase & Balanced Reduction
+    // 5. General Increase & Equal Reduction (excluding Pheu Thai)
     const generalIncPercent = options.generalIncreasePercent || 0;
     if (generalIncPercent > 0) {
       for (const zone of data.zones) {
@@ -154,15 +154,14 @@ export class ElectionForecaster {
           const gain = mfCandidate.scoreConstituency * (generalIncPercent / 100);
           mfCandidate.scoreConstituency += gain;
 
-          // Reduction from others
-          const otherCandidates = zone.candidates.filter(c => c.partyId !== MF_ID);
-          const totalOthers = otherCandidates.reduce((sum, c) => sum + c.scoreConstituency, 0);
+          // Equal reduction from others (excluding MF and Pheu Thai)
+          const otherCandidates = zone.candidates.filter(c => c.partyId !== MF_ID && c.partyId !== PT_ID);
+          const numOthers = otherCandidates.length;
 
-          if (totalOthers > 0) {
+          if (numOthers > 0) {
+            const reductionPerCandidate = gain / numOthers;
             for (const other of otherCandidates) {
-              const share = other.scoreConstituency / totalOthers;
-              const reduction = gain * share;
-              other.scoreConstituency -= reduction;
+              other.scoreConstituency -= reductionPerCandidate;
             }
           }
         }
@@ -177,14 +176,13 @@ export class ElectionForecaster {
         const gainPl = mfPl.score * (generalIncPercent / 100);
         mfPl.score += gainPl;
 
-        const otherPls = zone.partyScores.filter(p => p.partyId !== MF_ID);
-        const totalOthersPl = otherPls.reduce((sum, p) => sum + p.score, 0);
+        const otherPls = zone.partyScores.filter(p => p.partyId !== MF_ID && p.partyId !== PT_ID);
+        const numOthersPl = otherPls.length;
 
-        if (totalOthersPl > 0) {
+        if (numOthersPl > 0) {
+          const reductionPerParty = gainPl / numOthersPl;
           for (const other of otherPls) {
-            const share = other.score / totalOthersPl;
-            const reduction = gainPl * share;
-            other.score -= reduction;
+            other.score -= reductionPerParty;
           }
         }
       }
