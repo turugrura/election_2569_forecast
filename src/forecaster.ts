@@ -1,0 +1,288 @@
+
+import { Candidate, ElectionData, ElectionResult, PartyResult, ScenarioOptions } from './types';
+
+export class ElectionForecaster {
+  constructor(private baseData: ElectionData) { }
+
+  public runScenario(options: ScenarioOptions): ElectionResult {
+    // Deep clone data to avoid mutating base state
+    const data: ElectionData = JSON.parse(JSON.stringify(this.baseData));
+
+    const PT_ID = '34';
+    const MF_ID = '164'; // Kao Klai
+
+    const totalVotes2566 = data.zones.reduce((sum, z) => sum + z.totalVotesConstituency, 0); // Approx total turnout base
+
+    // 1 & 4. New Voters
+    const newVotersCount = options.variableNewVoterCount !== undefined ? options.variableNewVoterCount : (options.newVotersCount || 1600000);
+    const newVoterMfPercent = options.newVotersKaoKlaiPercent || 0; // e.g. 60
+
+    // Distribute New Voters
+    if (newVotersCount > 0 && newVoterMfPercent > 0) {
+      for (const zone of data.zones) {
+        // Proportional distribution based on zone size relative to total
+        // (ZoneVotes / TotalVotes) * NewVoters
+        const zoneWeight = zone.totalVotesConstituency / totalVotes2566;
+        const newVotersInZone = newVotersCount * zoneWeight;
+
+        // Add to MF
+        const mfVotes = newVotersInZone * (newVoterMfPercent / 100);
+
+        // Update Candidate
+        const mfCandidate = zone.candidates.find(c => c.partyId === MF_ID);
+        if (mfCandidate) {
+          mfCandidate.scoreConstituency += mfVotes;
+        }
+
+        // Update Party List - MF
+        let mfPl = zone.partyScores.find(p => p.partyId === MF_ID);
+        if (!mfPl) {
+          mfPl = { partyId: MF_ID, score: 0 };
+          zone.partyScores.push(mfPl);
+        }
+        mfPl.score += mfVotes;
+
+        // FEATURE: Configurable % of rest of new voters to 2nd place if MF is 1st
+        const restPercent = options.newVotersRestToSecondPercent || 0;
+        if (restPercent > 0 && mfCandidate) {
+          // Check if MF is 1st
+          // Sort candidates descending
+          const sorted = [...zone.candidates].sort((a, b) => b.scoreConstituency - a.scoreConstituency);
+          if (sorted.length > 1 && sorted[0].partyId === MF_ID) {
+            // MF is 1st
+            const second = sorted[1]; // Runner up
+
+            // Rest of new voters
+            const restVotes = newVotersInZone - mfVotes;
+            const gainForSecond = restVotes * (restPercent / 100);
+
+            // Assign to 2nd place
+            // Note: Only to constituency? Prompt says "2nd for 'สสเขต'".
+            const originalSecond = zone.candidates.find(c => c.id === second.id); // Refind in mutable array (though sorted objects are refs)
+            if (originalSecond) {
+              originalSecond.scoreConstituency += gainForSecond;
+            }
+          }
+        }
+      }
+    }
+
+    // 3. Pheu Thai -> Kao Klai Transfer
+    // Do this BEFORE PartyList->Constituency conversion? Or After?
+    // Prompt says "Overlapping". The order matters.
+    // Usually Transfer happens on existing base + new voters.
+    const ptTransferPercent = options.pheuThaiToKaoKlaiTransfer || 0;
+    if (ptTransferPercent > 0) {
+      for (const zone of data.zones) {
+        // Constituency Transfer
+        const ptCandidate = zone.candidates.find(c => c.partyId === PT_ID);
+        const mfCandidate = zone.candidates.find(c => c.partyId === MF_ID);
+
+        if (ptCandidate && mfCandidate) {
+          const transfer = ptCandidate.scoreConstituency * (ptTransferPercent / 100);
+          ptCandidate.scoreConstituency -= transfer;
+          mfCandidate.scoreConstituency += transfer;
+        }
+
+        // Party List Transfer
+        const ptPl = zone.partyScores.find(p => p.partyId === PT_ID);
+        let mfPl = zone.partyScores.find(p => p.partyId === MF_ID);
+        if (!mfPl) {
+          mfPl = { partyId: MF_ID, score: 0 };
+          zone.partyScores.push(mfPl);
+        }
+
+        if (ptPl) {
+          const transferPl = ptPl.score * (ptTransferPercent / 100);
+          ptPl.score -= transferPl;
+          mfPl.score += transferPl;
+        }
+      }
+    }
+
+    // 2. Party List -> Constituency Conversion
+    const plToConstPercent = options.partyListToConstituencyConversion || 0;
+    if (plToConstPercent > 0) {
+      for (const zone of data.zones) {
+        const mfCandidate = zone.candidates.find(c => c.partyId === MF_ID);
+        const mfPl = zone.partyScores.find(p => p.partyId === MF_ID);
+
+        if (mfCandidate && mfPl) {
+          if (mfPl.score > mfCandidate.scoreConstituency) {
+            const diff = mfPl.score - mfCandidate.scoreConstituency;
+            const increase = diff * (plToConstPercent / 100);
+            mfCandidate.scoreConstituency += increase;
+          }
+        }
+      }
+    }
+
+    // 5. General Increase & Balanced Reduction
+    const generalIncPercent = options.generalIncreasePercent || 0;
+    if (generalIncPercent > 0) {
+      for (const zone of data.zones) {
+        // Constituency
+        const mfCandidate = zone.candidates.find(c => c.partyId === MF_ID);
+        if (mfCandidate) {
+          const gain = mfCandidate.scoreConstituency * (generalIncPercent / 100);
+          mfCandidate.scoreConstituency += gain;
+
+          // Reduction from others
+          const otherCandidates = zone.candidates.filter(c => c.partyId !== MF_ID);
+          const totalOthers = otherCandidates.reduce((sum, c) => sum + c.scoreConstituency, 0);
+
+          if (totalOthers > 0) {
+            for (const other of otherCandidates) {
+              const share = other.scoreConstituency / totalOthers;
+              const reduction = gain * share;
+              other.scoreConstituency -= reduction;
+              // Ensure no negative?
+              // Logic implies it might go negative if Gain > TotalOthers, but mathematically plausible if MF is small.
+              // But usually MF is < 100% so Gain < TotalVotes.
+            }
+          }
+        }
+
+        // Party List
+        let mfPl = zone.partyScores.find(p => p.partyId === MF_ID);
+        if (!mfPl) {
+          mfPl = { partyId: MF_ID, score: 0 };
+          zone.partyScores.push(mfPl);
+        }
+
+        const gainPl = mfPl.score * (generalIncPercent / 100);
+        mfPl.score += gainPl;
+
+        const otherPls = zone.partyScores.filter(p => p.partyId !== MF_ID);
+        const totalOthersPl = otherPls.reduce((sum, p) => sum + p.score, 0);
+
+        if (totalOthersPl > 0) {
+          for (const other of otherPls) {
+            const share = other.score / totalOthersPl;
+            const reduction = gainPl * share;
+            other.score -= reduction;
+          }
+        }
+      }
+    }
+
+    return this.calculateSeats(data);
+  }
+
+  public calculateSeats(data: ElectionData): ElectionResult {
+    const partyResultsMap = new Map<string, PartyResult>();
+
+    // Init results
+    for (const p of data.parties) {
+      partyResultsMap.set(p.id, {
+        partyId: p.id,
+        partyName: p.name,
+        constituencySeats: 0,
+        partyListSeats: 0,
+        totalSeats: 0,
+        totalConstituencyVotes: 0,
+        totalPartyListVotes: 0
+      });
+    }
+
+    const zonesWinner: { zoneId: string; candidateId: string; partyId: string; votes: number; }[] = [];
+    let grandTotalConstituency = 0;
+    let grandTotalPartyList = 0;
+
+    // 1. Calculate Constituency Costs & Winners
+    for (const zone of data.zones) {
+      // Find Winner
+      let winner: Candidate | null = null;
+      let maxScore = -1;
+
+      // Sort candidates by score descending
+      // If tie, first one wins (simplification)
+      for (const c of zone.candidates) {
+        // Tally votes
+        const pRes = partyResultsMap.get(c.partyId);
+        if (pRes) {
+          pRes.totalConstituencyVotes += c.scoreConstituency;
+        }
+        grandTotalConstituency += c.scoreConstituency;
+
+        if (c.scoreConstituency > maxScore) {
+          maxScore = c.scoreConstituency;
+          winner = c;
+        }
+      }
+
+      if (winner) {
+        zonesWinner.push({
+          zoneId: zone.id,
+          candidateId: winner.id,
+          partyId: winner.partyId,
+          votes: maxScore
+        });
+        const wRes = partyResultsMap.get(winner.partyId);
+        if (wRes) {
+          wRes.constituencySeats++;
+        }
+      }
+
+      // Tally Party List Votes in Zone
+      for (const ps of zone.partyScores) {
+        const pRes = partyResultsMap.get(ps.partyId);
+        if (pRes) {
+          pRes.totalPartyListVotes += ps.score;
+        }
+        grandTotalPartyList += ps.score;
+      }
+    }
+
+    // 2. Calculate Party List Seats (Legacy approx: 100 seats)
+    // System: 100 seats, Parallel. Largest Remainder.
+    // Step A: Calculate Quota properly?
+    // Actually, let's use the simple quota = Total / 100.
+    const totalSeats = 100;
+    const quota = grandTotalPartyList / totalSeats;
+
+    // Step B: Initial distribution
+    const remainders: { partyId: string; remainder: number; }[] = [];
+    let allocatedSeats = 0;
+
+    for (const pRes of partyResultsMap.values()) {
+      const seats = Math.floor(pRes.totalPartyListVotes / quota);
+      pRes.partyListSeats = seats;
+      allocatedSeats += seats;
+
+      remainders.push({
+        partyId: pRes.partyId,
+        remainder: pRes.totalPartyListVotes % quota
+      });
+    }
+
+    // Step C: Dsitribute remaining
+    const remainingSeats = totalSeats - allocatedSeats;
+    if (remainingSeats > 0) {
+      // Sort by remainder descending
+      remainders.sort((a, b) => b.remainder - a.remainder);
+
+      for (let i = 0; i < remainingSeats; i++) {
+        if (i < remainders.length) {
+          const r = remainders[i];
+          const pRes = partyResultsMap.get(r.partyId);
+          if (pRes) {
+            pRes.partyListSeats++;
+          }
+        }
+      }
+    }
+
+    // Final Totals
+    for (const pRes of partyResultsMap.values()) {
+      pRes.totalSeats = pRes.constituencySeats + pRes.partyListSeats;
+    }
+
+    return {
+      partyResults: Array.from(partyResultsMap.values()).sort((a, b) => b.totalSeats - a.totalSeats),
+      totalVotesConstituency: grandTotalConstituency,
+      totalVotesPartyList: grandTotalPartyList,
+      zonesWinner
+    };
+  }
+}

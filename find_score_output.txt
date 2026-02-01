@@ -1,0 +1,4 @@
+Data loaded.
+FOUND 39046 at: pageProps.initialState.scoreStore.zoneScore.330.candidatesZoneScore.0.totalVotes
+FOUND 44819 at: pageProps.initialState.scoreStore.zoneScore.330.partiesZoneScore.0.totalVotes
+Raw string 39046 found in file!

@@ -1,0 +1,58 @@
+Reading file...
+Parsing JSON...
+masterStore keys: [
+  'regions',
+  'provinces',
+  'zones',
+  'parties',
+  'candidates',
+  'isLoading',
+  'isInitial'
+]
+Found candidates key!
+Number of candidates: 4781
+Sample candidate: {
+  "candidateId": "1",
+  "fullName": "α╕Öα╕▓α╕óα╣Çα╕òα╕èα╕┤α╕ò α╕öα╕│α╕öα╕╡",
+  "candidateNo": 1,
+  "party": 227,
+  "zone": 25
+}
+Found Weeranan: {
+  candidateId: '704',
+  fullName: 'α╕Öα╕▓α╕óα╕ºα╕╡α╕úα╕Öα╕▒α╕Öα╕ùα╣î α╕«α╕ºα╕öα╕¿α╕úα╕╡',
+  candidateNo: 4,
+  party: 164,
+  zone: 330
+}
+Searching for 39046 in the entire object...
+Sample item in regions: {
+  "regionId": "1",
+  "regionNameTH": "α╕üα╕úα╕╕α╕çα╣Çα╕ùα╕₧α╕íα╕½α╕▓α╕Öα╕äα╕ú"
+}
+Sample item in provinces: {
+  "provinceId": "1",
+  "provinceNameTH": "α╕üα╕úα╕╕α╕çα╣Çα╕ùα╕₧α╕íα╕½α╕▓α╕Öα╕äα╕ú",
+  "regionId": "1"
+}
+Sample item in zones: {
+  "zoneId": "1",
+  "zoneNo": 1,
+  "zoneDesc": [
+    "α╕¡α╕│α╣Çα╕áα╕¡α╣Çα╕íα╕╖α╕¡α╕çα╕òα╕úα╕▓α╕ö (α╣Çα╕ëα╕₧α╕▓α╕░α╕òα╕│α╕Üα╕Ñα╕Üα╕▓α╕çα╕₧α╕úα╕░ α╕òα╕│α╕Üα╕Ñα╕½α╕Öα╕¡α╕çα╣Çα╕¬α╕íα╣çα╕ö α╕òα╕│α╕Üα╕Ñα╕½α╕Öα╕¡α╕çα╣éα╕¬α╕Ö α╕òα╕│α╕Üα╕Ñα╕½α╕Öα╕¡α╕çα╕äα╕▒α╕Öα╕ùα╕úα╕ç α╕òα╕│α╕Üα╕Ñα╕½α╣ëα╕ºα╕çα╕Öα╣ëα╕│α╕éα╕▓α╕º α╕òα╕│α╕Üα╕Ñα╕¡α╣êα╕▓α╕ºα╣âα╕½α╕ìα╣ê α╕òα╕│α╕Üα╕Ñα╕ºα╕▒α╕çα╕üα╕úα╕░α╣üα╕êα╕░ α╕òα╕│α╕Üα╕Ñα╕½α╣ëα╕ºα╕óα╣üα╕úα╣ëα╕ç α╕òα╕│α╕Üα╕Ñα╣Çα╕Öα╕┤α╕Öα╕ùα╕úα╕▓α╕ó α╕òα╕│α╕Üα╕Ñ
+Sample item in parties: {
+  "partyCode": "1",
+  "partyName": "α╕¢α╕úα╕░α╕èα╕▓α╕ÿα╕┤α╕¢α╕▒α╕òα╕óα╣î",
+  "partyColor": "#24A0DE",
+  "partyLogoUrl": "1.jpg",
+  "candidateUrl": "α╕êα╕╕α╕úα╕┤α╕Öα╕ùα╕úα╣î α╕Ñα╕▒α╕üα╕⌐α╕ôα╕ºα╕┤α╕¿α╕┤α╕⌐α╕Åα╣î.png",
+  "partyNo": 26,
+  "isExternal": false,
+  "par
+Sample item in candidates: {
+  "candidateId": "1",
+  "fullName": "α╕Öα╕▓α╕óα╣Çα╕òα╕èα╕┤α╕ò α╕öα╕│α╕öα╕╡",
+  "candidateNo": 1,
+  "party": 227,
+  "zone": 25
+}
