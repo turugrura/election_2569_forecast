@@ -74,6 +74,7 @@ export interface ScenarioOptions {
   // Internal flags or advanced options?
   variableNewVoterCount?: number; // Override newVotersCount if present
   newVotersRestToSecondPercent?: number; // Configurable % to 2nd place
+  useConstituencyToPartyListRatio?: boolean; // Use Const/PL ratio for new voters constituency gain
 }
 
 export interface PartyResult {

@@ -25,13 +25,37 @@ export class ElectionForecaster {
         const zoneWeight = zone.totalVotesConstituency / totalVotes2566;
         const newVotersInZone = newVotersCount * zoneWeight;
 
-        // Add to MF
-        const mfVotes = newVotersInZone * (newVoterMfPercent / 100);
+        // Base MF Votes (Party List Goal)
+        const mfVotesPl = newVotersInZone * (newVoterMfPercent / 100);
+
+        // Calculate Constituency ratio
+        let ratio = 1.0;
+        const plToConstPercent = options.partyListToConstituencyConversion || 0;
+
+        // Rule: If Scenario 2 is active (Percentage > 0), use that as the ratio.
+        // Else if useConstituencyToPartyListRatio is true, calculate from base data.
+        if (plToConstPercent > 0) {
+          ratio = plToConstPercent / 100;
+        } else if (options.useConstituencyToPartyListRatio) {
+          const existingMfCandidate = zone.candidates.find(c => c.partyId === MF_ID);
+          const existingMfPl = zone.partyScores.find(p => p.partyId === MF_ID);
+
+          const cScore = existingMfCandidate ? existingMfCandidate.scoreConstituency : 0;
+          const pScore = existingMfPl ? existingMfPl.score : 0;
+
+          if (pScore > 0) {
+            ratio = cScore / pScore;
+          } else {
+            ratio = 0;
+          }
+        }
+
+        const mfVotesConst = mfVotesPl * ratio;
 
         // Update Candidate
         const mfCandidate = zone.candidates.find(c => c.partyId === MF_ID);
         if (mfCandidate) {
-          mfCandidate.scoreConstituency += mfVotes;
+          mfCandidate.scoreConstituency += mfVotesConst;
         }
 
         // Update Party List - MF
@@ -40,25 +64,26 @@ export class ElectionForecaster {
           mfPl = { partyId: MF_ID, score: 0 };
           zone.partyScores.push(mfPl);
         }
-        mfPl.score += mfVotes;
+        mfPl.score += mfVotesPl;
 
         // FEATURE: Configurable % of rest of new voters to 2nd place if MF is 1st
         const restPercent = options.newVotersRestToSecondPercent || 0;
         if (restPercent > 0 && mfCandidate) {
-          // Check if MF is 1st
+          // Check if MF is 1st (AFTER adding votes)
           // Sort candidates descending
           const sorted = [...zone.candidates].sort((a, b) => b.scoreConstituency - a.scoreConstituency);
           if (sorted.length > 1 && sorted[0].partyId === MF_ID) {
             // MF is 1st
             const second = sorted[1]; // Runner up
 
-            // Rest of new voters
-            const restVotes = newVotersInZone - mfVotes;
-            const gainForSecond = restVotes * (restPercent / 100);
+            // Rest of new voters (Note: using remaining constituency votes from the block)
+            const restVotes = newVotersInZone - mfVotesConst;
+            const validRest = Math.max(0, restVotes);
+            const gainForSecond = validRest * (restPercent / 100);
 
             // Assign to 2nd place
-            // Note: Only to constituency? Prompt says "2nd for 'สสเขต'".
-            const originalSecond = zone.candidates.find(c => c.id === second.id); // Refind in mutable array (though sorted objects are refs)
+            // Note: Only to constituency
+            const originalSecond = zone.candidates.find(c => c.id === second.id);
             if (originalSecond) {
               originalSecond.scoreConstituency += gainForSecond;
             }
@@ -101,6 +126,8 @@ export class ElectionForecaster {
     }
 
     // 2. Party List -> Constituency Conversion
+    // NOTE: If this scenario is active, it might have been used for the Ratio above.
+    // But it ALSO applies to the BASE votes (existing votes).
     const plToConstPercent = options.partyListToConstituencyConversion || 0;
     if (plToConstPercent > 0) {
       for (const zone of data.zones) {
@@ -136,9 +163,6 @@ export class ElectionForecaster {
               const share = other.scoreConstituency / totalOthers;
               const reduction = gain * share;
               other.scoreConstituency -= reduction;
-              // Ensure no negative?
-              // Logic implies it might go negative if Gain > TotalOthers, but mathematically plausible if MF is small.
-              // But usually MF is < 100% so Gain < TotalVotes.
             }
           }
         }
@@ -236,8 +260,7 @@ export class ElectionForecaster {
 
     // 2. Calculate Party List Seats (Legacy approx: 100 seats)
     // System: 100 seats, Parallel. Largest Remainder.
-    // Step A: Calculate Quota properly?
-    // Actually, let's use the simple quota = Total / 100.
+    // Step A: Calculate Quota
     const totalSeats = 100;
     const quota = grandTotalPartyList / totalSeats;
 
