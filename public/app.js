@@ -5,7 +5,8 @@ let forecastResult = null;
 let regions = {};
 let provinces = {};
 let baselineResult = null;
-let isAllCollapsed = false;
+let isAllCollapsed = true;
+let collapsedProvinceIds = new Set();
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', () => {
@@ -42,6 +43,9 @@ function initializeUI() {
         regions = rawData.pageProps.initialState.masterStore.regions;
         provinces = rawData.pageProps.initialState.masterStore.provinces;
         console.log(`Loaded ${Object.keys(regions).length} regions, ${Object.keys(provinces).length} provinces`);
+        
+        // Initially collapse all
+        Object.keys(provinces).forEach(id => collapsedProvinceIds.add(String(id)));
     } catch (err) {
         console.error('Error loading region/province data:', err);
         document.getElementById('summaryCards').innerHTML = '<div style="color:red; padding:20px;">Error loading metadata: ' + err.message + '</div>';
@@ -70,6 +74,13 @@ function initializeUI() {
     displayResults(baselineResult, baselineResult);
 }
 
+function getRadioValue(name) {
+    const radios = document.getElementsByName(name);
+    for (let r of radios) {
+        if (r.checked) return r.value;
+    }
+    return null;
+}
 
 function handleRunForecast() {
     console.log('Run Forecast button clicked!');
@@ -77,14 +88,14 @@ function handleRunForecast() {
     btn.disabled = true;
     btn.textContent = 'Calculating...';
     
-    // Get scenario options from form
-    const plVal = parseInt(document.getElementById('plConversion').value);
-    const ptVal = parseInt(document.getElementById('ptTransfer').value);
-    const genVal = parseInt(document.getElementById('generalIncrease').value);
+    // Get scenario options from radio groups
+    const plVal = parseInt(getRadioValue('plConversion'));
+    const ptVal = parseInt(getRadioValue('ptTransfer'));
+    const genVal = parseInt(getRadioValue('generalIncrease'));
     
     const options = {
-        newVotersKaoKlaiPercent: parseInt(document.getElementById('newVoterPercent').value),
-        variableNewVoterCount: parseInt(document.getElementById('newVoterCount').value),
+        newVotersKaoKlaiPercent: parseInt(getRadioValue('newVoterPercent')),
+        variableNewVoterCount: parseInt(getRadioValue('newVoterCount')),
         useConstituencyToPartyListRatio: true
     };
     
@@ -119,8 +130,16 @@ function toggleAllProvinces() {
     const btn = document.getElementById('toggleAllBtn');
     btn.textContent = isAllCollapsed ? 'Expand All' : 'Collapse All';
     
-    const provinces = document.querySelectorAll('.province');
-    provinces.forEach(p => {
+    if (isAllCollapsed) {
+        Object.keys(provinces).forEach(id => collapsedProvinceIds.add(String(id)));
+    } else {
+        collapsedProvinceIds.clear();
+    }
+    
+    // Update existing elements instead of full re-render for better perf and feel
+    const currentProvinces = document.querySelectorAll('.province');
+    currentProvinces.forEach(p => {
+        const id = p.getAttribute('data-id');
         if (isAllCollapsed) {
             p.classList.add('collapsed');
         } else {
@@ -142,21 +161,51 @@ function displaySummary(result, baseline) {
     const constDiff = mfResult.constituencySeats - mfBaseline.constituencySeats;
     const plDiff = mfResult.partyListSeats - mfBaseline.partyListSeats;
     
+    const constVotes = Math.round(mfResult.totalConstituencyVotes);
+    const constVotesBase = Math.round(mfBaseline.totalConstituencyVotes);
+    const constVotesDiff = constVotes - constVotesBase;
+    
+    const plVotes = Math.round(mfResult.totalPartyListVotes);
+    const plVotesBase = Math.round(mfBaseline.totalPartyListVotes);
+    const plVotesDiff = plVotes - plVotesBase;
+    
+    const totalVotes = plVotes;
+    const totalVotesBase = plVotesBase;
+    const totalVotesDiff = totalVotes - totalVotesBase;
+
     const summaryHTML = `
         <div class="summary-card">
             <h3>Total Seats</h3>
-            <div class="value">${mfResult.totalSeats}</div>
-            <div class="diff">${totalDiff >= 0 ? '+' : ''}${totalDiff}</div>
+            <div class="value">
+                ${mfResult.totalSeats} 
+                <span class="diff">${totalDiff >= 0 ? '+' : ''}${totalDiff}</span>
+            </div>
+            <div class="vote-info">
+                Total Votes: ${totalVotes.toLocaleString()}
+                <span class="vote-diff">(${totalVotesDiff >= 0 ? '+' : ''}${totalVotesDiff.toLocaleString()})</span>
+            </div>
         </div>
         <div class="summary-card">
             <h3>Constituency Seats</h3>
-            <div class="value">${mfResult.constituencySeats}</div>
-            <div class="diff">${constDiff >= 0 ? '+' : ''}${constDiff}</div>
+            <div class="value">
+                ${mfResult.constituencySeats} 
+                <span class="diff">${constDiff >= 0 ? '+' : ''}${constDiff}</span>
+            </div>
+            <div class="vote-info">
+                Votes: ${constVotes.toLocaleString()}
+                <span class="vote-diff">(${constVotesDiff >= 0 ? '+' : ''}${constVotesDiff.toLocaleString()})</span>
+            </div>
         </div>
         <div class="summary-card">
             <h3>Party List Seats</h3>
-            <div class="value">${mfResult.partyListSeats}</div>
-            <div class="diff">${plDiff >= 0 ? '+' : ''}${plDiff}</div>
+            <div class="value">
+                ${mfResult.partyListSeats} 
+                <span class="diff">${plDiff >= 0 ? '+' : ''}${plDiff}</span>
+            </div>
+            <div class="vote-info">
+                Votes: ${plVotes.toLocaleString()}
+                <span class="vote-diff">(${plVotesDiff >= 0 ? '+' : ''}${plVotesDiff.toLocaleString()})</span>
+            </div>
         </div>
     `;
     
@@ -172,15 +221,18 @@ function displayRegionalResults(result, baseline) {
     
     for (let regionId = 1; regionId <= 5; regionId++) {
         const region = regions[String(regionId)];
-        const regionDetails = regionalData[regionId] || { totalSeats: 0, provinces: {} };
+        const rd = regionalData[regionId] || { forecastSeats: 0, baselineSeats: 0, totalZones: 0, provinces: {} };
+        
+        const seatDiff = rd.forecastSeats - rd.baselineSeats;
+        const diffText = seatDiff !== 0 ? ` (<span class="diff-bracket">${seatDiff >= 0 ? '+' : ''}${seatDiff}</span>)` : '';
         
         regionsHTML += `
             <div class="region-column">
-                <div class="region-header">
-                    ${region.regionNameTH}
-                    <span class="seat-pill">${regionDetails.totalSeats} เขต</span>
+                <div class="region-header" style="flex-direction: column; gap: 4px;">
+                    <div>${region.regionNameTH}</div>
+                    <div class="seat-pill">${rd.forecastSeats}${diffText} / ${rd.totalZones}</div>
                 </div>
-                ${renderProvincesList(regionDetails.provinces)}
+                ${renderProvincesList(rd.provinces)}
             </div>
         `;
     }
@@ -190,7 +242,15 @@ function displayRegionalResults(result, baseline) {
     // Add event listeners for province toggles
     document.querySelectorAll('.province-header').forEach(header => {
         header.addEventListener('click', () => {
-            header.parentElement.classList.toggle('collapsed');
+            const provinceEl = header.parentElement;
+            const provinceId = provinceEl.getAttribute('data-id');
+            const isNowCollapsed = provinceEl.classList.toggle('collapsed');
+            
+            if (isNowCollapsed) {
+                collapsedProvinceIds.add(provinceId);
+            } else {
+                collapsedProvinceIds.delete(provinceId);
+            }
         });
     });
 }
@@ -199,11 +259,11 @@ function organizeByRegion(result, baseline) {
     const data = window.electionData;
     const regionalData = {};
     
-    // Create winner map for quick lookup
-    const winnerMap = {};
-    result.zonesWinner.forEach(w => {
-        winnerMap[w.zoneId] = w;
-    });
+    // Create winner maps
+    const fwMap = {};
+    result.zonesWinner.forEach(w => fwMap[w.zoneId] = w);
+    const bwMap = {};
+    baseline.zonesWinner.forEach(w => bwMap[w.zoneId] = w);
     
     // Organize zones
     data.zones.forEach(zone => {
@@ -214,46 +274,75 @@ function organizeByRegion(result, baseline) {
         const regionId = province.regionId;
         
         if (!regionalData[regionId]) {
-            regionalData[regionId] = { totalSeats: 0, provinces: {} };
+            regionalData[regionId] = { forecastSeats: 0, baselineSeats: 0, totalZones: 0, provinces: {} };
         }
         if (!regionalData[regionId].provinces[provinceId]) {
-            regionalData[regionId].provinces[provinceId] = { totalSeats: 0, zones: [] };
+            regionalData[regionId].provinces[provinceId] = { forecastSeats: 0, baselineSeats: 0, totalZones: 0, zones: [] };
         }
         
-        // Get MF candidate info
+        regionalData[regionId].totalZones++;
+        regionalData[regionId].provinces[provinceId].totalZones++;
+        
+        // --- Current Forecast Data ---
         const mfCandidate = zone.candidates.find(c => c.partyId === window.MF_ID);
         if (!mfCandidate) return;
         
-        // Get rank
-        const sortedCandidates = [...zone.candidates].sort((a, b) => b.scoreConstituency - a.scoreConstituency);
-        const rank = sortedCandidates.findIndex(c => c.partyId === window.MF_ID) + 1;
-        const winner = winnerMap[zone.id];
-        const isWinner = winner && winner.partyId === window.MF_ID;
+        // Find current rank
+        const curZScore = result.zoneScores[zone.id];
+        const sortedCandidates = [...curZScore.candidates].sort((a, b) => b.score - a.score);
+        const rank = sortedCandidates.findIndex(c => c.candidateId === mfCandidate.id) + 1;
+        const isWinner = fwMap[zone.id]?.partyId === window.MF_ID;
         
-        // Update seat counts
         if (isWinner) {
-            regionalData[regionId].totalSeats++;
-            regionalData[regionId].provinces[provinceId].totalSeats++;
+            regionalData[regionId].forecastSeats++;
+            regionalData[regionId].provinces[provinceId].forecastSeats++;
         }
         
-        // Get score difference
-        let scoreDiff = 0;
-        if (!isWinner && sortedCandidates.length > 0) {
-            scoreDiff = Math.round(sortedCandidates[0].scoreConstituency - mfCandidate.scoreConstituency);
+        // Current Scores
+        const curScore = curZScore.candidates.find(c => c.candidateId === mfCandidate.id).score;
+        const curPLScore = result.partyListScores[zone.id].find(p => p.partyId === window.MF_ID).score;
+        
+        // Current Gap
+        let gap = 0;
+        if (sortedCandidates.length > 1) {
+            if (isWinner) {
+                // Gap to second place (Positive)
+                gap = Math.round(curScore - sortedCandidates[1].score);
+            } else {
+                // Gap to winner (Negative)
+                gap = Math.round(curScore - sortedCandidates[0].score);
+            }
         }
         
-        // Get party list score
-        const mfPl = zone.partyScores.find(p => p.partyId === window.MF_ID);
-        const plScore = mfPl ? Math.round(mfPl.score) : 0;
+        // --- Baseline Data ---
+        const baseZScore = baseline.zoneScores[zone.id];
+        const sortedBaseline = [...baseZScore.candidates].sort((a, b) => b.score - a.score);
+        const baselineRank = sortedBaseline.findIndex(c => c.candidateId === mfCandidate.id) + 1;
+        const wasWinner = bwMap[zone.id]?.partyId === window.MF_ID;
+        
+        if (wasWinner) {
+            regionalData[regionId].baselineSeats++;
+            regionalData[regionId].provinces[provinceId].baselineSeats++;
+        }
+        
+        const baseScore = baseZScore.candidates.find(c => c.candidateId === mfCandidate.id).score;
+        const basePLScore = baseline.partyListScores[zone.id].find(p => p.partyId === window.MF_ID).score;
+        
+        // --- Calculate Diffs ---
+        const scoreDiff = Math.round(curScore - baseScore);
+        const plDiff = Math.round(curPLScore - basePLScore);
         
         regionalData[regionId].provinces[provinceId].zones.push({
             zoneId: zone.id,
             zoneNo: zone.zoneNo,
-            score: Math.round(mfCandidate.scoreConstituency),
-            rank,
-            isWinner,
+            score: Math.round(curScore),
             scoreDiff,
-            plScore
+            rank,
+            baselineRank,
+            isWinner,
+            gap,
+            plScore: Math.round(curPLScore),
+            plDiff
         });
     });
     
@@ -268,19 +357,26 @@ function renderProvincesList(provincesData) {
     
     provinceIds.forEach(provinceId => {
         const province = provinces[provinceId];
-        const provinceInfo = provincesData[provinceId];
-        const zones = provinceInfo.zones;
+        const pi = provincesData[provinceId];
+        const zones = pi.zones;
         
         // Sort zones by zoneNo
         zones.sort((a, b) => a.zoneNo - b.zoneNo);
         
+        const seatDiff = pi.forecastSeats - pi.baselineSeats;
+        const diffText = seatDiff !== 0 ? ` (<span class="diff-bracket">${seatDiff >= 0 ? '+' : ''}${seatDiff}</span>)` : '';
+        const pillBg = pi.forecastSeats > 0 ? '#10b981' : '#f0f0f0';
+        const pillColor = pi.forecastSeats > 0 ? 'white' : '#666';
+        
+        const isCollapsed = collapsedProvinceIds.has(String(provinceId));
+        
         html += `
-            <div class="province ${isAllCollapsed ? 'collapsed' : ''}">
+            <div class="province ${isCollapsed ? 'collapsed' : ''}" data-id="${provinceId}">
                 <div class="province-header">
                     <div class="province-name">${province.provinceNameTH}</div>
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="seat-pill" style="background: ${provinceInfo.totalSeats > 0 ? '#10b981' : '#f0f0f0'}; color: ${provinceInfo.totalSeats > 0 ? 'white' : '#666'};">
-                            ${provinceInfo.totalSeats}
+                        <span class="seat-pill" style="background: ${pillBg}; color: ${pillColor};">
+                            ${pi.forecastSeats}${diffText} / ${pi.totalZones}
                         </span>
                         <span class="arrow">▼</span>
                     </div>
@@ -299,19 +395,27 @@ function renderZone(zone) {
     const rankClass = zone.rank === 1 ? 'first' : zone.rank === 2 ? 'second' : 'other';
     const zoneClass = zone.isWinner ? 'winner' : zone.rank === 2 ? 'second' : 'other';
     
-    let diffHTML = '';
-    if (!zone.isWinner) {
-        diffHTML = `<div class="score-diff">Gap: -${zone.scoreDiff.toLocaleString()}</div>`;
-    }
+    const sDiffClass = zone.scoreDiff > 0 ? 'diff-pos' : zone.scoreDiff < 0 ? 'diff-neg' : 'diff-neu';
+    const scoreDiffText = zone.scoreDiff !== 0 ? ` (<span class="${sDiffClass}">${zone.scoreDiff >= 0 ? '+' : ''}${zone.scoreDiff.toLocaleString()}</span>)` : '';
+    
+    const pDiffClass = zone.plDiff > 0 ? 'diff-pos' : zone.plDiff < 0 ? 'diff-neg' : 'diff-neu';
+    const plDiffText = zone.plDiff !== 0 ? ` (<span class="${pDiffClass}">${zone.plDiff >= 0 ? '+' : ''}${zone.plDiff.toLocaleString()}</span>)` : '';
+    
+    const rankText = `Rank: #${zone.rank}`;
+    const rankDiffText = zone.rank !== zone.baselineRank ? ` <span class="diff-neu" style="font-weight:normal; font-size:0.8rem;">(previous #${zone.baselineRank})</span>` : '';
+    
+    const gapColor = zone.gap >= 0 ? '#10b981' : '#888';
+    const gapHTML = ` <span class="score-diff" style="margin-left: 8px; color: ${gapColor};">Gap: ${zone.gap >= 0 ? '+' : ''}${zone.gap.toLocaleString()}</span>`;
     
     return `
         <div class="zone ${zoneClass}">
-            <div class="zone-header">เขต ${zone.zoneNo}</div>
+            <div class="zone-header">
+                <span>เขต ${zone.zoneNo}</span>
+                <span class="rank ${rankClass}" style="font-size: 0.85rem;">${rankText}${rankDiffText}</span>
+            </div>
             <div class="zone-info">
-                <div>สส.เขต: ${zone.score.toLocaleString()}</div>
-                <div class="rank ${rankClass}">Rank: #${zone.rank}</div>
-                ${diffHTML}
-                <div>สส.บัญชี: ${zone.plScore.toLocaleString()}</div>
+                <div>สส.เขต: ${zone.score.toLocaleString()}${scoreDiffText}${gapHTML}</div>
+                <div>สส.บัญชี: ${zone.plScore.toLocaleString()}${plDiffText}</div>
             </div>
         </div>
     `;

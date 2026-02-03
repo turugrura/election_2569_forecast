@@ -71,20 +71,43 @@ label {
     font-size: 0.95rem;
 }
 
-select {
-    padding: 10px;
-    border: 2px solid #ddd;
-    border-radius: 8px;
-    font-size: 1rem;
+.radio-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
     background: white;
-    cursor: pointer;
-    transition: all 0.3s ease;
+    padding: 6px;
+    border-radius: 8px;
+    border: 2px solid #ddd;
 }
 
-select:hover, select:focus {
-    border-color: #667eea;
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+.radio-item {
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 6px 12px;
+    border-radius: 6px;
+    transition: all 0.2s;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.radio-item:hover {
+    background: #f1f5f9;
+}
+
+.radio-item:has(input:checked) {
+    background: #667eea;
+    color: white;
+    border-color: #764ba2;
+}
+
+.radio-item input {
+    cursor: pointer;
+    accent-color: #764ba2;
 }
 
 .forecast-btn {
@@ -154,13 +177,35 @@ select:hover, select:focus {
 }
 
 .summary-card .value {
-    font-size: 2.5rem;
+    font-size: 2.2rem;
     font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
 }
 
 .summary-card .diff {
-    font-size: 1.1rem;
-    margin-top: 4px;
+    font-size: 1.3rem;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 2px 10px;
+    border-radius: 12px;
+}
+
+.vote-info {
+    font-size: 0.85rem;
+    margin-top: 12px;
+    opacity: 0.9;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 6px 10px;
+    border-radius: 6px;
+    display: inline-block;
+}
+
+.vote-diff {
+    font-weight: 700;
+    margin-left: 4px;
+    color: #FFD700; /* Gold for prominence */
 }
 
 /* Results Grid */
@@ -197,11 +242,22 @@ select:hover, select:focus {
 }
 
 .seat-pill {
-    background: rgba(255,255,255,0.2);
-    padding: 2px 10px;
+    background: #fff;
+    color: #333;
+    padding: 4px 12px;
     border-radius: 20px;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 800;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    border: 1px solid rgba(0,0,0,0.1);
+}
+
+.region-header .seat-pill {
+    font-size: 1rem;
+    padding: 6px 14px;
+    background: #FFD700; /* Gold/Yellow for prominence */
+    color: #333;
+    border: 2px solid #fff;
 }
 
 .province {
@@ -286,9 +342,14 @@ select:hover, select:focus {
 }
 
 .zone-header {
-    font-weight: 600;
+    font-weight: 700;
     color: #333;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px dashed #ddd;
+    padding-bottom: 4px;
 }
 
 .zone-info {
@@ -317,7 +378,26 @@ select:hover, select:focus {
 
 .score-diff {
     font-size: 0.85rem;
+    color: #888;
+}
+
+.diff-pos {
+    color: #10b981;
+    font-weight: 600;
+}
+
+.diff-neg {
+    color: #ef4444;
+    font-weight: 600;
+}
+
+.diff-neu {
     color: #999;
+}
+
+.diff-bracket {
+    color: #ff0000; /* Red */
+    font-weight: 800;
 }
 
 /* Loading State */

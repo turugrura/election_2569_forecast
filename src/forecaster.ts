@@ -211,8 +211,16 @@ export class ElectionForecaster {
     let grandTotalConstituency = 0;
     let grandTotalPartyList = 0;
 
+    const zoneScores: Record<string, { candidates: { candidateId: string; score: number; }[]; }> = {};
+    const partyListScores: Record<string, { partyId: string; score: number; }[]> = {};
+
     // 1. Calculate Constituency Costs & Winners
     for (const zone of data.zones) {
+      zoneScores[zone.id] = {
+        candidates: zone.candidates.map(c => ({ candidateId: c.id, score: c.scoreConstituency }))
+      };
+      partyListScores[zone.id] = zone.partyScores.map(ps => ({ partyId: ps.partyId, score: ps.score }));
+
       // Find Winner
       let winner: Candidate | null = null;
       let maxScore = -1;
@@ -303,7 +311,9 @@ export class ElectionForecaster {
       partyResults: Array.from(partyResultsMap.values()).sort((a, b) => b.totalSeats - a.totalSeats),
       totalVotesConstituency: grandTotalConstituency,
       totalVotesPartyList: grandTotalPartyList,
-      zonesWinner
+      zonesWinner,
+      zoneScores,
+      partyListScores
     };
   }
 }

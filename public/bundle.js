@@ -159,7 +159,13 @@
           const zonesWinner = [];
           let grandTotalConstituency = 0;
           let grandTotalPartyList = 0;
+          const zoneScores = {};
+          const partyListScores = {};
           for (const zone of data.zones) {
+            zoneScores[zone.id] = {
+              candidates: zone.candidates.map((c) => ({ candidateId: c.id, score: c.scoreConstituency }))
+            };
+            partyListScores[zone.id] = zone.partyScores.map((ps) => ({ partyId: ps.partyId, score: ps.score }));
             let winner = null;
             let maxScore = -1;
             for (const c of zone.candidates) {
@@ -226,7 +232,9 @@
             partyResults: Array.from(partyResultsMap.values()).sort((a, b) => b.totalSeats - a.totalSeats),
             totalVotesConstituency: grandTotalConstituency,
             totalVotesPartyList: grandTotalPartyList,
-            zonesWinner
+            zonesWinner,
+            zoneScores,
+            partyListScores
           };
         }
       };

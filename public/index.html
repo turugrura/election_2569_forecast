@@ -17,48 +17,53 @@
             <h2>Scenario Settings</h2>
             <div class="control-grid">
                 <div class="control-group">
-                    <label for="newVoterPercent">New Voter MF %:</label>
-                    <select id="newVoterPercent">
-                        <option value="60" selected>60%</option>
-                        <option value="70">70%</option>
-                        <option value="80">80%</option>
-                    </select>
+                    <label>New Voters Count:</label>
+                    <div class="radio-group" id="newVoterCountGroup">
+                        <label class="radio-item"><input type="radio" name="newVoterCount" value="1600000" checked> 1.6M</label>
+                        <label class="radio-item"><input type="radio" name="newVoterCount" value="2000000"> 2M</label>
+                        <label class="radio-item"><input type="radio" name="newVoterCount" value="3000000"> 3M</label>
+                    </div>
                 </div>
 
                 <div class="control-group">
-                    <label for="newVoterCount">New Voters Count:</label>
-                    <select id="newVoterCount">
-                        <option value="1600000" selected>1.6M</option>
-                        <option value="2000000">2M</option>
-                        <option value="3000000">3M</option>
-                    </select>
+                    <label>New Voter MF %:</label>
+                    <div class="radio-group" id="newVoterPercentGroup">
+                        <label class="radio-item"><input type="radio" name="newVoterPercent" value="60" checked> 60%</label>
+                        <label class="radio-item"><input type="radio" name="newVoterPercent" value="70"> 70%</label>
+                        <label class="radio-item"><input type="radio" name="newVoterPercent" value="80"> 80%</label>
+                    </div>
                 </div>
 
                 <div class="control-group">
-                    <label for="plConversion">PL→Const Conversion:</label>
-                    <select id="plConversion">
-                        <option value="0" selected>0%</option>
-                        <option value="50">50%</option>
-                        <option value="60">60%</option>
-                        <option value="70">70%</option>
-                    </select>
+                    <label>PL→Const Conversion:</label>
+                    <div class="radio-group" id="plConversionGroup">
+                        <label class="radio-item"><input type="radio" name="plConversion" value="0" checked> 0%</label>
+                        <label class="radio-item"><input type="radio" name="plConversion" value="30"> 30%</label>
+                        <label class="radio-item"><input type="radio" name="plConversion" value="40"> 40%</label>
+                        <label class="radio-item"><input type="radio" name="plConversion" value="50"> 50%</label>
+                        <label class="radio-item"><input type="radio" name="plConversion" value="60"> 60%</label>
+                        <label class="radio-item"><input type="radio" name="plConversion" value="70"> 70%</label>
+                    </div>
                 </div>
 
                 <div class="control-group">
-                    <label for="ptTransfer">Pheu Thai Transfer:</label>
-                    <select id="ptTransfer">
-                        <option value="0" selected>0%</option>
-                        <option value="5">5%</option>
-                        <option value="10">10%</option>
-                    </select>
+                    <label>Pheu Thai Transfer:</label>
+                    <div class="radio-group" id="ptTransferGroup">
+                        <label class="radio-item"><input type="radio" name="ptTransfer" value="0" checked> 0%</label>
+                        <label class="radio-item"><input type="radio" name="ptTransfer" value="5"> 5%</label>
+                        <label class="radio-item"><input type="radio" name="ptTransfer" value="7"> 7%</label>
+                        <label class="radio-item"><input type="radio" name="ptTransfer" value="10"> 10%</label>
+                    </div>
                 </div>
 
                 <div class="control-group">
-                    <label for="generalIncrease">General Increase:</label>
-                    <select id="generalIncrease">
-                        <option value="0" selected>0%</option>
-                        <option value="5">5%</option>
-                    </select>
+                    <label>General Increase:</label>
+                    <div class="radio-group" id="generalIncreaseGroup">
+                        <label class="radio-item"><input type="radio" name="generalIncrease" value="0" checked> 0%</label>
+                        <label class="radio-item"><input type="radio" name="generalIncrease" value="3"> 3%</label>
+                        <label class="radio-item"><input type="radio" name="generalIncrease" value="5"> 5%</label>
+                        <label class="radio-item"><input type="radio" name="generalIncrease" value="7"> 7%</label>
+                    </div>
                 </div>
 
                 <div class="control-group">

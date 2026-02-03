@@ -91,4 +91,6 @@ export interface ElectionResult {
   totalVotesConstituency: number;
   totalVotesPartyList: number;
   zonesWinner: { zoneId: string; candidateId: string; partyId: string; votes: number; }[];
+  zoneScores: Record<string, { candidates: { candidateId: string; score: number; }[]; }>;
+  partyListScores: Record<string, { partyId: string; score: number; }[]>;
 }
