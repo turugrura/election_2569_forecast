@@ -116,6 +116,15 @@ console.log('Election data loaded:', window.ELECTION_DATA.zones.length, 'zones')
     fs.writeFileSync('./public/index.html', html, 'utf8');
     
     console.log('✓ JSON data injected into index.html');
+
+    // Sync to docs for GitHub Pages
+    if (!fs.existsSync('./docs')) fs.mkdirSync('./docs');
+    const filesToSync = fs.readdirSync('./public');
+    filesToSync.forEach(file => {
+        fs.copyFileSync(`./public/${file}`, `./docs/${file}`);
+    });
+    console.log('✓ Synced /public to /docs for deployment');
+
     console.log('\n✓ Build complete! Open public/index.html in a browser.');
 }
 
