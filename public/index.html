@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Election 2569 Forecast - Move Forward Party</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>การคาดการณ์การเลือกตั้ง 2569 - พรรคก้าวไกล</h1>
+            <p class="subtitle">Election 2569 Forecast - Move Forward Party</p>
+        </header>
+
+        <section class="controls">
+            <h2>Scenario Settings</h2>
+            <div class="control-grid">
+                <div class="control-group">
+                    <label for="newVoterPercent">New Voter MF %:</label>
+                    <select id="newVoterPercent">
+                        <option value="60" selected>60%</option>
+                        <option value="70">70%</option>
+                        <option value="80">80%</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="newVoterCount">New Voters Count:</label>
+                    <select id="newVoterCount">
+                        <option value="1600000" selected>1.6M</option>
+                        <option value="2000000">2M</option>
+                        <option value="3000000">3M</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="plConversion">PL→Const Conversion:</label>
+                    <select id="plConversion">
+                        <option value="0" selected>0%</option>
+                        <option value="50">50%</option>
+                        <option value="60">60%</option>
+                        <option value="70">70%</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="ptTransfer">Pheu Thai Transfer:</label>
+                    <select id="ptTransfer">
+                        <option value="0" selected>0%</option>
+                        <option value="5">5%</option>
+                        <option value="10">10%</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="generalIncrease">General Increase:</label>
+                    <select id="generalIncrease">
+                        <option value="0" selected>0%</option>
+                        <option value="5">5%</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <button id="forecastBtn" class="forecast-btn">Run Forecast</button>
+                    <button id="toggleAllBtn" class="secondary-btn">Collapse All</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="summary">
+            <h2>Summary</h2>
+            <div id="summaryCards" class="summary-cards">
+                <!-- Summary cards will be inserted here -->
+            </div>
+        </section>
+
+        <section class="results">
+            <h2>Detailed Results by Region</h2>
+            <div id="regionsGrid" class="regions-grid">
+                <!-- Results will be inserted here -->
+            </div>
+        </section>
+    </div>
+
+    <!-- Inline data for region/province lookup -->
+    <script id="rawData" type="application/json">
+        {"pageProps":{"initialState":{"masterStore":{"regions":{"1":{"regionId":"1","regionNameTH":"กรุงเทพมหานคร"},"2":{"regionId":"2","regionNameTH":"ภาคกลาง"},"3":{"regionId":"3","regionNameTH":"ภาคเหนือ"},"4":{"regionId":"4","regionNameTH":"ภาคตะวันออกเฉียงเหนือ"},"5":{"regionId":"5","regionNameTH":"ภาคใต้"}},"provinces":{"1":{"provinceId":"1","provinceNameTH":"กรุงเทพมหานคร","regionId":"1"},"2":{"provinceId":"2","provinceNameTH":"สมุทรปราการ","regionId":"2"},"3":{"provinceId":"3","provinceNameTH":"นนทบุรี","regionId":"2"},"4":{"provinceId":"4","provinceNameTH":"ปทุมธานี","regionId":"2"},"5":{"provinceId":"5","provinceNameTH":"พระนครศรีอยุธยา","regionId":"2"},"6":{"provinceId":"6","provinceNameTH":"อ่างทอง","regionId":"2"},"7":{"provinceId":"7","provinceNameTH":"ลพบุรี","regionId":"2"},"8":{"provinceId":"8","provinceNameTH":"สิงห์บุรี","regionId":"2"},"9":{"provinceId":"9","provinceNameTH":"ชัยนาท","regionId":"2"},"10":{"provinceId":"10","provinceNameTH":"สระบุรี","regionId":"2"},"11":{"provinceId":"11","provinceNameTH":"ชลบุรี","regionId":"2"},"12":{"provinceId":"12","provinceNameTH":"ระยอง","regionId":"2"},"13":{"provinceId":"13","provinceNameTH":"จันทบุรี","regionId":"2"},"14":{"provinceId":"14","provinceNameTH":"ตราด","regionId":"2"},"15":{"provinceId":"15","provinceNameTH":"ฉะเชิงเทรา","regionId":"2"},"16":{"provinceId":"16","provinceNameTH":"ปราจีนบุรี","regionId":"2"},"17":{"provinceId":"17","provinceNameTH":"นครนายก","regionId":"2"},"18":{"provinceId":"18","provinceNameTH":"สระแก้ว","regionId":"2"},"19":{"provinceId":"19","provinceNameTH":"นครราชสีมา","regionId":"4"},"20":{"provinceId":"20","provinceNameTH":"บุรีรัมย์","regionId":"4"},"21":{"provinceId":"21","provinceNameTH":"สุรินทร์","regionId":"4"},"22":{"provinceId":"22","provinceNameTH":"ศรีสะเกษ","regionId":"4"},"23":{"provinceId":"23","provinceNameTH":"อุบลราชธานี","regionId":"4"},"24":{"provinceId":"24","provinceNameTH":"ยโสธร","regionId":"4"},"25":{"provinceId":"25","provinceNameTH":"ชัยภูมิ","regionId":"4"},"26":{"provinceId":"26","provinceNameTH":"อำนาจเจริญ","regionId":"4"},"27":{"provinceId":"27","provinceNameTH":"หนองบัวลำภู","regionId":"4"},"28":{"provinceId":"28","provinceNameTH":"ขอนแก่น","regionId":"4"},"29":{"provinceId":"29","provinceNameTH":"อุดรธานี","regionId":"4"},"30":{"provinceId":"30","provinceNameTH":"เลย","regionId":"4"},"31":{"provinceId":"31","provinceNameTH":"หนองคาย","regionId":"4"},"32":{"provinceId":"32","provinceNameTH":"มหาสารคาม","regionId":"4"},"33":{"provinceId":"33","provinceNameTH":"ร้อยเอ็ด","regionId":"4"},"34":{"provinceId":"34","provinceNameTH":"กาฬสินธุ์","regionId":"4"},"35":{"provinceId":"35","provinceNameTH":"สกลนคร","regionId":"4"},"36":{"provinceId":"36","provinceNameTH":"นครพนม","regionId":"4"},"37":{"provinceId":"37","provinceNameTH":"มุกดาหาร","regionId":"4"},"38":{"provinceId":"38","provinceNameTH":"เชียงใหม่","regionId":"3"},"39":{"provinceId":"39","provinceNameTH":"ลำพูน","regionId":"3"},"40":{"provinceId":"40","provinceNameTH":"ลำปาง","regionId":"3"},"41":{"provinceId":"41","provinceNameTH":"อุตรดิตถ์","regionId":"3"},"42":{"provinceId":"42","provinceNameTH":"แพร่","regionId":"3"},"43":{"provinceId":"43","provinceNameTH":"น่าน","regionId":"3"},"44":{"provinceId":"44","provinceNameTH":"พะเยา","regionId":"3"},"45":{"provinceId":"45","provinceNameTH":"เชียงราย","regionId":"3"},"46":{"provinceId":"46","provinceNameTH":"แม่ฮ่องสอน","regionId":"3"},"47":{"provinceId":"47","provinceNameTH":"นครสวรรค์","regionId":"3"},"48":{"provinceId":"48","provinceNameTH":"อุทัยธานี","regionId":"2"},"49":{"provinceId":"49","provinceNameTH":"กำแพงเพชร","regionId":"3"},"50":{"provinceId":"50","provinceNameTH":"ตาก","regionId":"3"},"51":{"provinceId":"51","provinceNameTH":"สุโขทัย","regionId":"3"},"52":{"provinceId":"52","provinceNameTH":"พิษณุโลก","regionId":"3"},"53":{"provinceId":"53","provinceNameTH":"พิจิตร","regionId":"3"},"54":{"provinceId":"54","provinceNameTH":"เพชรบูรณ์","regionId":"3"},"55":{"provinceId":"55","provinceNameTH":"ราชบุรี","regionId":"2"},"56":{"provinceId":"56","provinceNameTH":"กาญจนบุรี","regionId":"2"},"57":{"provinceId":"57","provinceNameTH":"สุพรรณบุรี","regionId":"2"},"58":{"provinceId":"58","provinceNameTH":"นครปฐม","regionId":"2"},"59":{"provinceId":"59","provinceNameTH":"สมุทรสาคร","regionId":"2"},"60":{"provinceId":"60","provinceNameTH":"สมุทรสงคราม","regionId":"2"},"61":{"provinceId":"61","provinceNameTH":"เพชรบุรี","regionId":"2"},"62":{"provinceId":"62","provinceNameTH":"ประจวบคีรีขันธ์","regionId":"2"},"63":{"provinceId":"63","provinceNameTH":"นครศรีธรรมราช","regionId":"5"},"64":{"provinceId":"64","provinceNameTH":"กระบี่","regionId":"5"},"65":{"provinceId":"65","provinceNameTH":"พังงา","regionId":"5"},"66":{"provinceId":"66","provinceNameTH":"ภูเก็ต","regionId":"5"},"67":{"provinceId":"67","provinceNameTH":"สุราษฎร์ธานี","regionId":"5"},"68":{"provinceId":"68","provinceNameTH":"ระนอง","regionId":"5"},"69":{"provinceId":"69","provinceNameTH":"ชุมพร","regionId":"5"},"70":{"provinceId":"70","provinceNameTH":"สงขลา","regionId":"5"},"71":{"provinceId":"71","provinceNameTH":"สตูล","regionId":"5"},"72":{"provinceId":"72","provinceNameTH":"ตรัง","regionId":"5"},"73":{"provinceId":"73","provinceNameTH":"พัทลุง","regionId":"5"},"74":{"provinceId":"74","provinceNameTH":"ปัตตานี","regionId":"5"},"75":{"provinceId":"75","provinceNameTH":"ยะลา","regionId":"5"},"76":{"provinceId":"76","provinceNameTH":"นราธิวาส","regionId":"5"},"77":{"provinceId":"77","provinceNameTH":"บึงกาฬ","regionId":"4"}}}}}}
+    </script>
+
+    <script src="data.js"></script>
+    <script src="bundle.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

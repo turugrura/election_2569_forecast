@@ -12,13 +12,13 @@ console.log(`Loaded ${data.parties.length} parties.`);
 console.log(`Loaded ${data.zones.length} zones.`);
 
 // Verify specific data points from user request
-// เขตแก่น เขต 1 คือ "นายวีรนันท์ ฮวดศรี", เบอร์ 4, ได้ คะแนนสสเขต 39046 คะแนน, สสบัญชีรายชื่อ 44819 คะแนน
+// เขตแก่น เขต 1 คือ "นายวีรนันท์", เบอร์ 4, ได้ คะแนนสสเขต 39046 คะแนน, สสบัญชีรายชื่อ 44819 คะแนน
 // Note: User said "เขตแก่น" probably means "Khon Kaen"? "ขอนแก่น".
 // Or "Khet Kaen"?
 // Let's search for "วีรนันท์"
 let found = false;
 for (const zone of data.zones) {
-  const c = zone.candidates.find(c => c.name.includes('วีรนันท์')); // Weeranan
+  const c = zone.candidates.find(c => c.no === 4 && zone.zoneNo === 1 && zone.provinceId === "38"); // Search by No 4 in CM Zone 1
   if (c) {
     console.log(`Found Weeranan in Zone ID ${zone.id} (Province ID ${zone.provinceId}, ZoneNo ${zone.zoneNo})`);
     console.log(`Candidate Score: ${c.scoreConstituency}`);

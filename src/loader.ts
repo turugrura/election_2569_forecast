@@ -57,7 +57,6 @@ export class DataLoader {
           const cScoreObj = zScore.candidatesZoneScore.find(s => String(s.candidateId) === String(c.candidateId));
           return {
             id: String(c.candidateId),
-            name: c.fullName,
             no: c.candidateNo,
             partyId: String(c.party),
             zoneId: zId,

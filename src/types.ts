@@ -35,7 +35,6 @@ export interface PartyScoreRaw {
 
 export interface Candidate {
   id: string;
-  name: string;
   no: number;
   partyId: string;
   zoneId: string;
